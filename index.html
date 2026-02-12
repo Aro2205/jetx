@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JET X by Aro</title>
+
+<!-- Tesseract OCR -->
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial;
+    background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+    color:white;
+    text-align:center;
+}
+
+.container{
+    max-width:420px;
+    margin:20px auto;
+    padding:20px;
+}
+
+h1{ color:#00ffff; }
+
+button{
+    width:100%;
+    padding:15px;
+    margin-top:10px;
+    border:none;
+    border-radius:10px;
+    font-size:16px;
+    cursor:pointer;
+}
+
+.predict{
+    background:linear-gradient(90deg,#ff8a00,#e52e71);
+    color:white;
+}
+
+.card{
+    margin-top:20px;
+    padding:20px;
+    background:rgba(0,0,0,0.4);
+    border-radius:15px;
+}
+
+.multiplier{
+    font-size:35px;
+    color:#00ff99;
+}
+
+.time{
+    font-size:18px;
+    margin-top:10px;
+    color:#00ffff;
+}
+
+#lockScreen{
+    background:rgba(0,0,0,0.7);
+    padding:20px;
+    border-radius:15px;
+}
+
+input{ padding:10px; width:90%; border-radius:10px; border:none; }
+
+img{
+    max-width:100%;
+    margin-top:10px;
+    border-radius:10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h1>JET X by Aro</h1>
+
+<!-- LOCK -->
+<div id="lockScreen">
+<p>Entrez votre code premium :</p>
+<input type="text" id="premiumCode" placeholder="Code premium">
+<button onclick="unlockSite()">Valider</button>
+<p id="lockMsg" style="color:red;"></p>
+</div>
+
+<!-- PREMIUM CONTENT -->
+<div id="premiumContent" style="display:none;">
+
+<h3>Importer capture historique</h3>
+<input type="file" accept="image/*" onchange="analyzeImage(event)">
+<img id="preview">
+
+<p id="ocrStatus"></p>
+
+<button class="predict" onclick="startPrediction()">Calculer Simulation</button>
+
+<div class="card">
+    <div>Moyenne détectée: <span id="average">--</span></div>
+    <div class="multiplier" id="multiplier">1.00x</div>
+    <div class="time" id="crashTime">Heure Crash: --:--:--</div>
+</div>
+
+</div>
+</div>
+
+<script>
+let premium = false;
+let interval;
+let calculatedAverage = 2;
+
+const SECRET_CODE = "ARO2025";
+
+function unlockSite(){
+    let code = document.getElementById("premiumCode").value.trim();
+    if(code === SECRET_CODE){
+        premium = true;
+        document.getElementById("lockScreen").style.display = "none";
+        document.getElementById("premiumContent").style.display = "block";
+    } else {
+        document.getElementById("lockMsg").innerText = "Code incorrect !";
+    }
+}
+
+// ANALYSE IMAGE AVEC OCR
+function analyzeImage(event){
+    const file = event.target.files[0];
+    if(!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(){
+        document.getElementById("preview").src = reader.result;
+        document.getElementById("ocrStatus").innerText = "Analyse en cours...";
+
+        Tesseract.recognize(
+            reader.result,
+            'eng',
+            { logger: m => console.log(m) }
+        ).then(({ data: { text } }) => {
+
+            // Extraire nombres comme 1.23 2.5 10.00
+            let numbers = text.match(/\d+\.\d+/g);
+
+            if(numbers && numbers.length > 0){
+                let values = numbers.map(n => parseFloat(n));
+                let sum = values.reduce((a,b)=>a+b,0);
+                calculatedAverage = (sum / values.length).toFixed(2);
+
+                document.getElementById("average").innerText = calculatedAverage + "x";
+                document.getElementById("ocrStatus").innerText = 
+                    "Multiplicateurs détectés: " + numbers.length;
+            } else {
+                document.getElementById("ocrStatus").innerText =
+                    "Aucun multiplicateur détecté.";
+            }
+        });
+    };
+    reader.readAsDataURL(file);
+}
+
+// SIMULATION
+function startPrediction(){
+    if(!premium) return;
+
+    let now = new Date();
+    now.setMinutes(now.getMinutes() + 2);
+    document.getElementById("crashTime").innerText =
+        "Heure Crash: " + now.toLocaleTimeString();
+
+    let target = (Math.random()*calculatedAverage + 1).toFixed(2);
+
+    let current = 1.00;
+    clearInterval(interval);
+
+    interval = setInterval(function(){
+        current += 0.05;
+        document.getElementById("multiplier").innerText =
+            current.toFixed(2) + "x";
+
+        if(current >= target){
+            clearInterval(interval);
+        }
+    },50);
+}
+</script>
+
+</body>
+</html>
